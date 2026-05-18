@@ -2,14 +2,14 @@
 *.csv
 
 # === MODEL FILES ===
-*.pt
-*.bin
-*.pkl
-*.h5
-*.safetensors
+# *.pt
+# *.bin
+# *.pkl
+# *.h5
+# *.safetensors
 
-# Ignore entire saved models folder
-BERT/saved_model/
+# # Ignore entire saved models folder
+# BERT/saved_model/
 
 # === PYTHON CACHE ===
 __pycache__/
