@@ -426,20 +426,19 @@ const fetchExplanations = (items, runId) => {
           if (runId !== currentRunId) {
             return;
           }
-          const explanationEl = document.getElementById(`explanation-${index}`);
-          if (!explanationEl) {
-            return;
-          }
           const plainText = data.explanation || "";
           const formatted = formatExplanation(plainText, data.emphasized_token || "");
           item.explanation_html = formatted || "Explanation unavailable.";
           item.explanation_text = plainText || "Explanation unavailable.";
           item.llama_time = Number(data.llama_time || 0).toFixed(2);
+          const explanationEl = document.getElementById(`explanation-${index}`);
+          if (explanationEl) {
+            explanationEl.innerHTML = item.explanation_html;
+          }
           const llamaTimeEl = document.getElementById(`llama-time-${index}`);
           if (llamaTimeEl) {
             llamaTimeEl.textContent = `${item.llama_time}s`;
           }
-          explanationEl.innerHTML = item.explanation_html;
         })
         .catch((error) => {
           if (controller.signal.aborted || runId !== currentRunId) {
@@ -448,18 +447,17 @@ const fetchExplanations = (items, runId) => {
           if (error && error.name === "AbortError") {
             return;
           }
-          const explanationEl = document.getElementById(`explanation-${index}`);
-          if (!explanationEl) {
-            return;
-          }
           item.explanation_html = "Explanation unavailable.";
           item.explanation_text = "Explanation unavailable.";
           item.llama_time = "--";
+          const explanationEl = document.getElementById(`explanation-${index}`);
+          if (explanationEl) {
+            explanationEl.textContent = "Explanation unavailable.";
+          }
           const llamaTimeEl = document.getElementById(`llama-time-${index}`);
           if (llamaTimeEl) {
             llamaTimeEl.textContent = "--";
           }
-          explanationEl.textContent = "Explanation unavailable.";
         })
         .finally(() => {
           explainControllers = explainControllers.filter((itemController) => itemController !== controller);

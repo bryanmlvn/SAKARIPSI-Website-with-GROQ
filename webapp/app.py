@@ -1,10 +1,11 @@
 from flask import Flask, jsonify, render_template, request
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any, Dict
 
-import requests
+from groq import Groq
 import torch
 from transformers import BertForSequenceClassification, BertTokenizer
 
@@ -15,8 +16,7 @@ MODEL_DIR = BASE_DIR.parent / "BERT" / "saved_model"
 
 LABELS = {0: "positive", 1: "negative", 2: "neutral"}
 MAX_LEN = 256
-OLLAMA_URL = "http://localhost:11434/api/generate"
-OLLAMA_MODEL = "llama3.1:8b"
+GROQ_MODEL = "llama-3.1-8b-instant"
 
 
 def get_device() -> torch.device:
@@ -45,17 +45,21 @@ def build_llama_prompt(review: str, bert_result: str) -> str:
 
 def llama_explanation(review: str, bert_result: str) -> Dict[str, Any]:
     prompt = build_llama_prompt(review, bert_result)
-    payload = {
-        "model": OLLAMA_MODEL,
-        "prompt": prompt,
-        "stream": False,
-        "format": "json",
-    }
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        return {
+            "explanation": "Explanation unavailable. GROQ_API_KEY not set.",
+            "emphasized_token": "",
+        }
+
     try:
-        response = requests.post(OLLAMA_URL, json=payload, timeout=30)
-        response.raise_for_status()
-        data = response.json()
-        content = data.get("response", "{}").strip()
+        client = Groq(api_key=api_key)
+        completion = client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.2,
+        )
+        content = (completion.choices[0].message.content or "{}").strip()
         parsed = json.loads(content)
         explanation = str(parsed.get("explanation", "")).strip()
         emphasized_token = str(parsed.get("emphasized_token", "")).strip()

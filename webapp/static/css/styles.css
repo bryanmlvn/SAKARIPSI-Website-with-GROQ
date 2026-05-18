@@ -32,9 +32,25 @@ body {
 }
 
 .app {
+  position: relative;
   max-width: 1080px;
   margin: 0 auto;
   padding: 48px 24px 80px;
+}
+
+.dev-tag {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  background: #ffd65c;
+  color: #4b3a00;
+  border: 1px solid #f2c94c;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 12px 18px rgba(111, 84, 0, 0.18);
 }
 
 .hero {
@@ -602,6 +618,12 @@ textarea:disabled {
 }
 
 @media (max-width: 720px) {
+  .dev-tag {
+    position: static;
+    width: fit-content;
+    margin-bottom: 16px;
+  }
+
   .hero {
     padding: 28px;
   }
