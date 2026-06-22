@@ -36,10 +36,23 @@ model.eval()
 
 def build_llama_prompt(review: str, bert_result: str) -> str:
     return (
-        "You are a sentiment explanation assistant. Return ONLY valid JSON. "
-        "JSON schema: {\"explanation\": string, \"emphasized_token\": string}. "
-        f"user review: {review}, BERT classified this as {bert_result}. "
-        "what is the best explanation, emphasize the word (max 2 words) that decide the sentiment"
+        "You are a sentiment analysis explanation assistant. Return ONLY valid JSON. "
+        "JSON schema: {\"explanation\": string}. "
+        "\n\nWrite a concise 1-2 sentence explanation of why the review expresses this sentiment. "
+        "Focus on the specific words or phrases from the review that indicate the sentiment. "
+        "Be objective and grounded in the review text — do not add assumptions. "
+        "\n\nExamples:"
+        "\nReview: 'This phone is amazingly good, battery lasts all day.' | Sentiment: positive"
+        "\nOutput: {\"explanation\": \"The reviewer expresses strong satisfaction, praising the phone as amazingly good with reliable battery life.\"}"
+        "\n"
+        "\nReview: 'The delivery was extremely slow and the package arrived damaged.' | Sentiment: negative"
+        "\nOutput: {\"explanation\": \"The reviewer is dissatisfied due to extremely slow delivery and receiving a damaged package.\"}"
+        "\n"
+        "\nReview: 'The product is okay, nothing special but gets the job done.' | Sentiment: neutral"
+        "\nOutput: {\"explanation\": \"The reviewer has a balanced view, acknowledging the product works but finds nothing particularly impressive about it.\"}"
+        "\n\nNow answer this:"
+        f"\nReview: '{review}' | Sentiment: {bert_result}"
+        "\nOutput ONLY the JSON object, no other text."
     )
 
 

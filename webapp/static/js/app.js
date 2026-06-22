@@ -1,6 +1,7 @@
 const textarea = document.getElementById("reviews-input");
 const csvInput = document.getElementById("csv-input");
 const uploadBtn = document.getElementById("upload-btn");
+const uploadWrap = document.querySelector(".upload");
 const uploadName = document.getElementById("upload-name");
 const clearUploadBtn = document.getElementById("clear-upload");
 const analyzeBtn = document.getElementById("analyze-btn");
@@ -22,6 +23,8 @@ const rowsPerPageSelect = document.getElementById("rows-per-page");
 const prevPageBtn = document.getElementById("page-prev");
 const nextPageBtn = document.getElementById("page-next");
 const pageNumbersWrap = document.getElementById("page-numbers");
+const textareaCount = document.getElementById("textarea-count");
+const textareaError = document.getElementById("textarea-error");
 
 let uploadedReviews = [];
 let uploadError = "";
@@ -39,6 +42,10 @@ let progressStartMs = 0;
 let currentPage = 1;
 let rowsPerPage = 10;
 
+const SHOW_UPLOAD_CSV = true;
+const SHOW_CONFIDENCE_SCORE = true;
+const SHOW_DOWNLOAD_CSV_BUTTON = true;
+const MAX_INPUT_CHARS = 1000;
 const MAX_CSV_REVIEWS = 2000;
 const CSV_HEADER_CANDIDATES = ["review", "reviews", "text", "data"];
 const PROGRESS_VISIBLE_MIN = 0.5;
@@ -54,10 +61,33 @@ const updateAnalyzeState = () => {
   analyzeBtn.disabled = !hasInput && !analyzeBtn.classList.contains("btn--loading");
 };
 
+const setTextareaError = (message) => {
+  if (!textareaError) {
+    return;
+  }
+  textareaError.textContent = message;
+  textareaError.classList.toggle("is-visible", Boolean(message));
+};
+
+const updateTextareaCount = () => {
+  if (!textareaCount) {
+    return 0;
+  }
+  const count = textarea.value.length;
+  textareaCount.textContent = `${count} / ${MAX_INPUT_CHARS}`;
+  textareaCount.classList.toggle("is-over", count > MAX_INPUT_CHARS);
+  return count;
+};
+
 const updateDownloadState = () => {
   if (!downloadBtn) {
     return;
   }
+  if (!SHOW_DOWNLOAD_CSV_BUTTON) {
+    downloadBtn.style.display = "none";
+    return;
+  }
+  downloadBtn.style.display = "";
   downloadBtn.disabled = !latestAnalysis;
 };
 
@@ -74,6 +104,8 @@ const updateTextareaState = () => {
   textarea.disabled = shouldDisable;
   if (shouldDisable) {
     textarea.value = "";
+    updateTextareaCount();
+    setTextareaError("");
   }
 };
 
@@ -83,6 +115,40 @@ const updateClearUploadState = () => {
   }
   const hasFile = Boolean(csvInput.files && csvInput.files.length > 0);
   clearUploadBtn.classList.toggle("is-visible", hasFile);
+};
+
+const updateUploadVisibility = () => {
+  if (!uploadWrap) {
+    return;
+  }
+  uploadWrap.classList.toggle("is-hidden", !SHOW_UPLOAD_CSV);
+  if (!SHOW_UPLOAD_CSV) {
+    if (csvInput) {
+      csvInput.value = "";
+      csvInput.disabled = true;
+    }
+    if (uploadBtn) {
+      uploadBtn.disabled = true;
+    }
+    if (uploadName) {
+      uploadName.textContent = "";
+    }
+    if (clearUploadBtn) {
+      clearUploadBtn.classList.remove("is-visible");
+    }
+    uploadedReviews = [];
+    setUploadError("");
+    updateTextareaState();
+    updateAnalyzeState();
+    return;
+  }
+  if (csvInput) {
+    csvInput.disabled = false;
+  }
+  if (uploadBtn) {
+    uploadBtn.disabled = false;
+  }
+  updateClearUploadState();
 };
 
 const setProgress = (value) => {
@@ -213,6 +279,9 @@ const setUploadError = (message) => {
   }
 };
 
+const getTotalReviewChars = (reviews) =>
+  reviews.reduce((total, review) => total + String(review || "").length, 0);
+
 const setDistribution = (counts) => {
   const total = counts.positive + counts.neutral + counts.negative;
   const toPct = (value) => (total === 0 ? 0 : Math.round((value / total) * 100));
@@ -267,13 +336,17 @@ const renderCards = (items, startIndex) => {
         </div>
         <p class="card__review">${item.review}</p>
       </div>
-      <div class="card__section card__section--bert">
-        <span class="card__label">BERT Result</span>
-        <div class="card__row">
-          <span class="pill pill--${item.className}">${item.label}</span>
-          <span class="card__confidence">Confidence: ${(item.confidence * 100).toFixed(1)}%</span>
+        <div class="card__section card__section--bert">
+          <span class="card__label">BERT Result</span>
+          <div class="card__row">
+            <span class="pill pill--${item.className}">${item.label}</span>
+            ${
+              SHOW_CONFIDENCE_SCORE
+                ? `<span class="card__confidence">Confidence: ${(item.confidence * 100).toFixed(1)}%</span>`
+                : ""
+            }
+          </div>
         </div>
-      </div>
       <div class="card__section card__section--llama">
         <span class="card__label">Explanation</span>
         <p class="card__explanation" id="explanation-${absoluteIndex}">${explanationHtml}</p>
@@ -630,6 +703,14 @@ const parseCsvReviews = (text) => {
     };
   }
 
+  const totalChars = getTotalReviewChars(reviews);
+  if (totalChars > MAX_INPUT_CHARS) {
+    return {
+      reviews: [],
+      error: `CSV review text is ${totalChars} characters. Limit is ${MAX_INPUT_CHARS}.`,
+    };
+  }
+
   return { reviews, error: "" };
 };
 
@@ -674,7 +755,15 @@ clearUploadBtn.addEventListener("click", () => {
   updateClearUploadState();
 });
 
-textarea.addEventListener("input", updateAnalyzeState);
+textarea.addEventListener("input", () => {
+  const count = updateTextareaCount();
+  if (count > MAX_INPUT_CHARS) {
+    setTextareaError(`Text input is ${count} characters. Limit is ${MAX_INPUT_CHARS}.`);
+  } else {
+    setTextareaError("");
+  }
+  updateAnalyzeState();
+});
 
 analyzeBtn.addEventListener("click", () => {
   if (analyzeBtn.classList.contains("btn--loading")) {
@@ -683,6 +772,12 @@ analyzeBtn.addEventListener("click", () => {
   }
 
   if (analyzeBtn.disabled) {
+    return;
+  }
+
+  const textareaChars = textarea.value.length;
+  if (textareaChars > MAX_INPUT_CHARS) {
+    setTextareaError(`Text input is ${textareaChars} characters. Limit is ${MAX_INPUT_CHARS}.`);
     return;
   }
 
@@ -756,4 +851,6 @@ analyzeBtn.addEventListener("click", () => {
 updateAnalyzeState();
 updateTextareaState();
 updateClearUploadState();
+updateTextareaCount();
 updateDownloadState();
+updateUploadVisibility();

@@ -137,6 +137,29 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+.input__meta {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.input__count.is-over {
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.input__error {
+  color: #b3261e;
+  display: none;
+}
+
+.input__error.is-visible {
+  display: inline-flex;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -150,6 +173,10 @@ textarea:disabled {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.upload.is-hidden {
+  display: none;
 }
 
 .upload input {

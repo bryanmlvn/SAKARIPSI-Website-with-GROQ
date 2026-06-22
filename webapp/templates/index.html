@@ -8,7 +8,7 @@
   </head>
   <body>
     <div class="app">
-      <div class="dev-tag">Developer only: BERT + groq</div>
+      <div class="dev-tag">with groq</div>
       <header class="hero">
         <div class="hero__badge">BERT + LLaMA</div>
         <h1>Product Review Sentiment Studio</h1>
@@ -28,8 +28,13 @@
             <textarea
               id="reviews-input"
               placeholder="Enter product reviews, one per line..."
+              maxlength="1000"
               rows="8"
             ></textarea>
+            <div class="input__meta">
+              <span class="input__count" id="textarea-count">0 / 1000</span>
+              <span class="input__error" id="textarea-error" role="status" aria-live="polite"></span>
+            </div>
           </div>
 
           <div class="controls">
